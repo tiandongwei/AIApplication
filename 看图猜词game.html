@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>阅读之星 · 超级词库挑战 (800词版)</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 25px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #ff6b6b;
+            margin-top: 0;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        #setup-screen, #game-screen {
+            transition: opacity 0.5s;
+        }
+        #game-screen {
+            display: none;
+        }
+        .category-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            background-color: #a3d5ff;
+            border: none;
+            border-radius: 15px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .category-btn:hover {
+            background-color: #80c2ff;
+            transform: translateY(-2px);
+        }
+        #image-container {
+            margin: 20px auto;
+            width: 220px;
+            height: 220px;
+            border: 3px dashed #ccc;
+            border-radius: 15px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            background-color: #fafafa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 100px; /* 表情符号大小 */
+        }
+        #category-display {
+            font-size: 16px;
+            color: #666;
+            font-style: italic;
+            margin-bottom: 10px;
+        }
+        #answer {
+            font-size: 18px;
+            margin: 15px 0;
+            min-height: 25px;
+            color: #444;
+            font-weight: bold;
+        }
+        #feedback {
+            font-size: 26px;
+            margin: 15px 0;
+            min-height: 40px;
+            font-weight: bold;
+        }
+        .correct { color: #2ecc71; }
+        .incorrect { color: #e74c3c; }
+        button {
+            background-color: #4CAF50;
+            border: none;
+            color: white;
+            padding: 16px 30px;
+            font-size: 18px;
+            border-radius: 50px;
+            margin: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        button:hover { transform: scale(1.05); }
+        button:disabled {
+            background-color: #cccccc;
+            transform: none;
+        }
+        #sound-btn { background-color: #9b59b6; }
+        #result {
+            margin-top: 20px;
+            font-size: 16px;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+        }
+        #review-section {
+            margin-top: 30px;
+            display: none;
+            border-top: 2px dashed #eee;
+            padding-top: 20px;
+        }
+        #wrong-list {
+            list-style: none;
+            padding: 0;
+            text-align: left;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        #wrong-list li {
+            padding: 10px;
+            background: #ffecec;
+            margin: 8px 0;
+            border-radius: 8px;
+            border-left: 4px solid #e74c3c;
+        }
+        .loader {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+            display: none;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="setup-screen">
+            <h1>📚 超级词库挑战 (800词) 🎯</h1>
+            <p>请选择要练习的类别：</p>
+            <!-- 错题本入口 -->
+            <button class="category-btn" onclick="loadGame('wrong')" style="background-color: #ff6b6b;">
+                    📒 错题本复习 (<span id="wrong-count">0</span>个词)
+            </button>
+            <button class="category-btn" onclick="loadGame('animals')">🐶 动物 (80词)</button>
+            <button class="category-btn" onclick="loadGame('food')">🍎 食物 (80词)</button>
+            <button class="category-btn" onclick="loadGame('vehicles')">🚗 交通工具 (80词)</button>
+            <button class="category-btn" onclick="loadGame('objects')">🏠 日常物品 (80词)</button>
+            <button class="category-btn" onclick="loadGame('actions')">🏃 动词动作 (80词)</button>
+            <button class="category-btn" onclick="loadGame('nature')">🌳 自然天气 (80词)</button>
+            <button class="category-btn" onclick="loadGame('people')">👨‍👩‍👧‍👦 人物职业 (80词)</button>
+            <button class="category-btn" onclick="loadGame('places')">🏫 地点场所 (80词)</button>
+            <button class="category-btn" onclick="loadGame('clothes')">👕 服装服饰 (80词)</button>
+            <button class="category-btn" onclick="loadGame('adjectives')">🌈 形容词 (80词)</button>
+            <button class="category-btn" onclick="loadGame('random')">🎲 随机混合 (20词)</button>
+            <div id="loading" class="loader"></div>
+        </div>
+
+        <div id="game-screen">
+            <!-- 添加返回按钮 -->
+            <button onclick="resetGame()" style="position: absolute; top: 15px; left: 15px; padding: 8px 15px; font-size: 14px;">← 返回</button>
+            <h1>🐾 看图猜词挑战 🍎</h1>
+            <div id="category-display"></div>
+
+            <div id="image-container"></div>
+            <div id="answer"></div>
+            <div id="feedback"></div>
+
+            <button id="record-btn">🎤 开始说话</button>
+            <button id="next-btn" disabled>下一题 ➡️</button>
+            <button id="sound-btn" onclick="speakCurrentWord()">🔊 再听一遍</button>
+
+            <div id="result">
+                <p>今日进度: <span id="counter">0</span> / <span id="total">10</span></p>
+                <p>正确: <span id="correct-count">0</span></p>
+            </div>
+
+            <div id="review-section">
+                <h3>📒 错题本</h3>
+                <ul id="wrong-list"></ul>
+                <button onclick="resetGame()">再玩一次</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 800个单词的核心词库 ====================
+        // ==================== 完整的800个单词核心词库 ====================
+        const fullWordDatabase = [
+            // 1. 动物 (80个)
+            { word: "ant", category: "animals", emoji: "🐜" },
+            { word: "bear", category: "animals", emoji: "🐻" },
+            { word: "bee", category: "animals", emoji: "🐝" },
+            { word: "bird", category: "animals", emoji: "🐦" },
+            { word: "butterfly", category: "animals", emoji: "🦋" },
+            { word: "cat", category: "animals", emoji: "🐱" },
+            { word: "chicken", category: "animals", emoji: "🐔" },
+            { word: "cow", category: "animals", emoji: "🐄" },
+            { word: "deer", category: "animals", emoji: "🦌" },
+            { word: "dog", category: "animals", emoji: "🐶" },
+            { word: "dolphin", category: "animals", emoji: "🐬" },
+            { word: "duck", category: "animals", emoji: "🦆" },
+            { word: "eagle", category: "animals", emoji: "🦅" },
+            { word: "elephant", category: "animals", emoji: "🐘" },
+            { word: "fish", category: "animals", emoji: "🐟" },
+            { word: "fox", category: "animals", emoji: "🦊" },
+            { word: "frog", category: "animals", emoji: "🐸" },
+            { word: "giraffe", category: "animals", emoji: "🦒" },
+            { word: "goat", category: "animals", emoji: "🐐" },
+            { word: "hamster", category: "animals", emoji: "🐹" },
+            { word: "horse", category: "animals", emoji: "🐴" },
+            { word: "kangaroo", category: "animals", emoji: "🦘" },
+            { word: "lion", category: "animals", emoji: "🦁" },
+            { word: "monkey", category: "animals", emoji: "🐒" },
+            { word: "mouse", category: "animals", emoji: "🐭" },
+            { word: "octopus", category: "animals", emoji: "🐙" },
+            { word: "owl", category: "animals", emoji: "🦉" },
+            { word: "panda", category: "animals", emoji: "🐼" },
+            { word: "parrot", category: "animals", emoji: "🦜" },
+            { word: "peacock", category: "animals", emoji: "🦚" },
+            { word: "penguin", category: "animals", emoji: "🐧" },
+            { word: "pig", category: "animals", emoji: "🐷" },
+            { word: "rabbit", category: "animals", emoji: "🐰" },
+            { word: "raccoon", category: "animals", emoji: "🦝" },
+            { word: "rhino", category: "animals", emoji: "🦏" },
+            { word: "seal", category: "animals", emoji: "🦭" },
+            { word: "shark", category: "animals", emoji: "🦈" },
+            { word: "sheep", category: "animals", emoji: "🐑" },
+            { word: "snail", category: "animals", emoji: "🐌" },
+            { word: "snake", category: "animals", emoji: "🐍" },
+            { word: "spider", category: "animals", emoji: "🕷️" },
+            { word: "squirrel", category: "animals", emoji: "🐿️" },
+            { word: "starfish", category: "animals", emoji: "海星" },
+            { word: "tiger", category: "animals", emoji: "🐯" },
+            { word: "turtle", category: "animals", emoji: "🐢" },
+            { word: "whale", category: "animals", emoji: "🐋" },
+            { word: "wolf", category: "animals", emoji: "🐺" },
+            { word: "zebra", category: "animals", emoji: "🦓" },
+            { word: "alligator", category: "animals", emoji: "🐊" },
+            { word: "bat", category: "animals", emoji: "🦇" },
+            { word: "camel", category: "animals", emoji: "🐫" },
+            { word: "cheetah", category: "animals", emoji: "🐆" },
+            { word: "crab", category: "animals", emoji: "🦀" },
+            { word: "crocodile", category: "animals", emoji: "🐊" },
+            { word: "dinosaur", category: "animals", emoji: "🦕" },
+            { word: "donkey", category: "animals", emoji: "🐴" },
+            { word: "flamingo", category: "animals", emoji: "🦩" },
+            { word: "gorilla", category: "animals", emoji: "🦍" },
+            { word: "hedgehog", category: "animals", emoji: "🦔" },
+            { word: "hippo", category: "animals", emoji: "🦛" },
+            { word: "jellyfish", category: "animals", emoji: "🪼" },
+            { word: "koala", category: "animals", emoji: "🐨" },
+            { word: "leopard", category: "animals", emoji: "🐆" },
+            { word: "lobster", category: "animals", emoji: "🦞" },
+            { word: "mole", category: "animals", emoji: "🐀" },
+            { word: "ostrich", category: "animals", emoji: "🐦" },
+            { word: "otter", category: "animals", emoji: "🦦" },
+            { word: "panther", category: "animals", emoji: "🐆" },
+            { word: "pelican", category: "animals", emoji: "🐦" },
+            { word: "pony", category: "animals", emoji: "🐴" },
+            { word: "pufferfish", category: "animals", emoji: "🐡" },
+            { word: "seahorse", category: "animals", emoji: "🦈" },
+            { word: "skunk", category: "animals", emoji: "🦨" },
+            { word: "sloth", category: "animals", emoji: "🦥" },
+            { word: "swan", category: "animals", emoji: "🦢" },
+            { word: "turkey", category: "animals", emoji: "🦃" },
+            { word: "walrus", category: "animals", emoji: "🦭" },
+            { word: "wombat", category: "animals", emoji: "袋熊" },
+
+            // 2. 食物 (80个)
+            { word: "apple", category: "food", emoji: "🍎" },
+            { word: "banana", category: "food", emoji: "🍌" },
+            { word: "bread", category: "food", emoji: "🍞" },
+            { word: "cake", category: "food", emoji: "🍰" },
+            { word: "carrot", category: "food", emoji: "🥕" },
+            { word: "cheese", category: "food", emoji: "🧀" },
+            { word: "cherry", category: "food", emoji: "🍒" },
+            { word: "chocolate", category: "food", emoji: "🍫" },
+            { word: "cookie", category: "food", emoji: "🍪" },
+            { word: "corn", category: "food", emoji: "🌽" },
+            { word: "egg", category: "food", emoji: "🥚" },
+            { word: "fish", category: "food", emoji: "🐟" },
+            { word: "grape", category: "food", emoji: "🍇" },
+            { word: "hamburger", category: "food", emoji: "🍔" },
+            { word: "ice cream", category: "food", emoji: "🍦" },
+            { word: "lemon", category: "food", emoji: "🍋" },
+            { word: "meat", category: "food", emoji: "🥩" },
+            { word: "milk", category: "food", emoji: "🥛" },
+            { word: "orange", category: "food", emoji: "🍊" },
+            { word: "peach", category: "food", emoji: "🍑" },
+            { word: "pear", category: "food", emoji: "🍐" },
+            { word: "pie", category: "food", emoji: "🥧" },
+            { word: "pineapple", category: "food", emoji: "🍍" },
+            { word: "pizza", category: "food", emoji: "🍕" },
+            { word: "potato", category: "food", emoji: "🥔" },
+            { word: "rice", category: "food", emoji: "🍚" },
+            { word: "salad", category: "food", emoji: "🥗" },
+            { word: "sandwich", category: "food", emoji: "🥪" },
+            { word: "soup", category: "food", emoji: "🍲" },
+            { word: "strawberry", category: "food", emoji: "🍓" },
+            { word: "tomato", category: "food", emoji: "🍅" },
+            { word: "watermelon", category: "food", emoji: "🍉" },
+            { word: "yogurt", category: "food", emoji: "🥛" },
+            { word: "avocado", category: "food", emoji: "🥑" },
+            { word: "bacon", category: "food", emoji: "🥓" },
+            { word: "bagel", category: "food", emoji: "🥯" },
+            { word: "beans", category: "food", emoji: "🫘" },
+            { word: "broccoli", category: "food", emoji: "🥦" },
+            { word: "cabbage", category: "food", emoji: "🥬" },
+            { word: "candy", category: "food", emoji: "🍬" },
+            { word: "cereal", category: "food", emoji: "🥣" },
+            { word: "coconut", category: "food", emoji: "🥥" },
+            { word: "coffee", category: "food", emoji: "☕" },
+            { word: "cucumber", category: "food", emoji: "🥒" },
+            { word: "doughnut", category: "food", emoji: "🍩" },
+            { word: "garlic", category: "food", emoji: "🧄" },
+            { word: "honey", category: "food", emoji: "🍯" },
+            { word: "juice", category: "food", emoji: "🧃" },
+            { word: "kiwi", category: "food", emoji: "🥝" },
+            { word: "lettuce", category: "food", emoji: "🥬" },
+            { word: "mango", category: "food", emoji: "🥭" },
+            { word: "melon", category: "food", emoji: "🍈" },
+            { word: "mushroom", category: "food", emoji: "🍄" },
+            { word: "noodles", category: "food", emoji: "🍜" },
+            { word: "olive", category: "food", emoji: "🫒" },
+            { word: "onion", category: "food", emoji: "🧅" },
+            { word: "pasta", category: "food", emoji: "🍝" },
+            { word: "pepper", category: "food", emoji: "🫑" },
+            { word: "popcorn", category: "food", emoji: "🍿" },
+            { word: "pretzel", category: "food", emoji: "🥨" },
+            { word: "pumpkin", category: "food", emoji: "🎃" },
+            { word: "radish", category: "food", emoji: "🥕" },
+            { word: "sausage", category: "food", emoji: "🌭" },
+            { word: "steak", category: "food", emoji: "🥩" },
+            { word: "sushi", category: "food", emoji: "🍣" },
+            { word: "taco", category: "food", emoji: "🌮" },
+            { word: "tea", category: "food", emoji: "🍵" },
+            { word: "toast", category: "food", emoji: "🍞" },
+            { word: "waffle", category: "food", emoji: "🧇" },
+            { word: "walnut", category: "food", emoji: "🌰" },
+            { word: "water", category: "food", emoji: "💧" },
+            { word: "yam", category: "food", emoji: "🍠" },
+            { word: "zucchini", category: "food", emoji: "🥒" },
+
+            // 3. 交通工具 (80个)
+            { word: "airplane", category: "vehicles", emoji: "✈️" },
+            { word: "bicycle", category: "vehicles", emoji: "🚲" },
+            { word: "boat", category: "vehicles", emoji: "🚤" },
+            { word: "bus", category: "vehicles", emoji: "🚌" },
+            { word: "car", category: "vehicles", emoji: "🚗" },
+            { word: "helicopter", category: "vehicles", emoji: "🚁" },
+            { word: "motorcycle", category: "vehicles", emoji: "🏍️" },
+            { word: "ship", category: "vehicles", emoji: "🚢" },
+            { word: "train", category: "vehicles", emoji: "🚆" },
+            { word: "truck", category: "vehicles", emoji: "🚚" },
+            { word: "ambulance", category: "vehicles", emoji: "🚑" },
+            { word: "fire engine", category: "vehicles", emoji: "🚒" },
+            { word: "police car", category: "vehicles", emoji: "🚓" },
+            { word: "rocket", category: "vehicles", emoji: "🚀" },
+            { word: "subway", category: "vehicles", emoji: "🚇" },
+            { word: "taxi", category: "vehicles", emoji: "🚕" },
+            { word: "tractor", category: "vehicles", emoji: "🚜" },
+            { word: "van", category: "vehicles", emoji: "🚐" },
+            { word: "scooter", category: "vehicles", emoji: "🛴" },
+            { word: "skateboard", category: "vehicles", emoji: "🛹" },
+            { word: "canoe", category: "vehicles", emoji: "🛶" },
+            { word: "ferry", category: "vehicles", emoji: "⛴️" },
+            { word: "gondola", category: "vehicles", emoji: "🚡" },
+            { word: "hot air balloon", category: "vehicles", emoji: "🎈" },
+            { word: "jeep", category: "vehicles", emoji: "🚙" },
+            { word: "limousine", category: "vehicles", emoji: "🚘" },
+            { word: "minibus", category: "vehicles", emoji: "🚐" },
+            { word: "monorail", category: "vehicles", emoji: "🚝" },
+            { word: "parachute", category: "vehicles", emoji: "🪂" },
+            { word: "race car", category: "vehicles", emoji: "🏎️" },
+            { word: "sailboat", category: "vehicles", emoji: "⛵" },
+            { word: "snowmobile", category: "vehicles", emoji: "🛷" },
+            { word: "spaceship", category: "vehicles", emoji: "🚀" },
+            { word: "submarine", category: "vehicles", emoji: "🚤" },
+            { word: "tank", category: "vehicles", emoji: "🚙" },
+            { word: "trolley", category: "vehicles", emoji: "🚎" },
+            { word: "unicycle", category: "vehicles", emoji: "🚲" },
+            { word: "yacht", category: "vehicles", emoji: "⛵" },
+            { word: "aircraft", category: "vehicles", emoji: "✈️" },
+            { word: "automobile", category: "vehicles", emoji: "🚗" },
+            { word: "barge", category: "vehicles", emoji: "🚢" },
+            { word: "bulldozer", category: "vehicles", emoji: "🚜" },
+            { word: "cable car", category: "vehicles", emoji: "🚠" },
+            { word: "carriage", category: "vehicles", emoji: "🚗" },
+            { word: "cruise ship", category: "vehicles", emoji: "🚢" },
+            { word: "dump truck", category: "vehicles", emoji: "🚚" },
+            { word: "excavator", category: "vehicles", emoji: "🚜" },
+            { word: "forklift", category: "vehicles", emoji: "🚜" },
+            { word: "garbage truck", category: "vehicles", emoji: "🚛" },
+            { word: "glider", category: "vehicles", emoji: "🪂" },
+            { word: "golf cart", category: "vehicles", emoji: "🚗" },
+            { word: "hovercraft", category: "vehicles", emoji: "🚤" },
+            { word: "jet", category: "vehicles", emoji: "✈️" },
+            { word: "kayak", category: "vehicles", emoji: "🛶" },
+            { word: "locomotive", category: "vehicles", emoji: "🚂" },
+            { word: "moped", category: "vehicles", emoji: "🛵" },
+            { word: "motorboat", category: "vehicles", emoji: "🚤" },
+            { word: "pickup truck", category: "vehicles", emoji: "🚚" },
+            { word: "raft", category: "vehicles", emoji: "🛶" },
+            { word: "rickshaw", category: "vehicles", emoji: "🚗" },
+            { word: "rowboat", category: "vehicles", emoji: "🛶" },
+            { word: "school bus", category: "vehicles", emoji: "🚌" },
+            { word: "segway", category: "vehicles", emoji: "🚲" },
+            { word: "semi truck", category: "vehicles", emoji: "🚛" },
+            { word: "ski lift", category: "vehicles", emoji: "🚠" },
+            { word: "sled", category: "vehicles", emoji: "🛷" },
+            { word: "speedboat", category: "vehicles", emoji: "🚤" },
+            { word: "streetcar", category: "vehicles", emoji: "🚋" },
+            { word: "tow truck", category: "vehicles", emoji: "🚚" },
+            { word: "tram", category: "vehicles", emoji: "🚊" },
+            { word: "tricycle", category: "vehicles", emoji: "🚲" },
+            { word: "tuk tuk", category: "vehicles", emoji: "🚗" },
+            { word: "wagon", category: "vehicles", emoji: "🚗" },
+
+            // 4. 日常物品 (80个)
+            { word: "book", category: "objects", emoji: "📚" },
+            { word: "chair", category: "objects", emoji: "🪑" },
+            { word: "clock", category: "objects", emoji: "⏰" },
+            { word: "cup", category: "objects", emoji: "☕" },
+            { word: "door", category: "objects", emoji: "🚪" },
+            { word: "lamp", category: "objects", emoji: "💡" },
+            { word: "pen", category: "objects", emoji: "🖊️" },
+            { word: "pencil", category: "objects", emoji: "✏️" },
+            { word: "phone", category: "objects", emoji: "📱" },
+            { word: "table", category: "objects", emoji: "🪑" },
+            { word: "bag", category: "objects", emoji: "👜" },
+            { word: "ball", category: "objects", emoji: "⚽" },
+            { word: "bed", category: "objects", emoji: "🛏️" },
+            { word: "bell", category: "objects", emoji: "🔔" },
+            { word: "box", category: "objects", emoji: "📦" },
+            { word: "brush", category: "objects", emoji: "🖌️" },
+            { word: "camera", category: "objects", emoji: "📷" },
+            { word: "comb", category: "objects", emoji: "💇" },
+            { word: "computer", category: "objects", emoji: "💻" },
+            { word: "couch", category: "objects", emoji: "🛋️" },
+            { word: "dish", category: "objects", emoji: "🍽️" },
+            { word: "fan", category: "objects", emoji: "💨" },
+            { word: "fork", category: "objects", emoji: "🍴" },
+            { word: "glasses", category: "objects", emoji: "👓" },
+            { word: "hammer", category: "objects", emoji: "🔨" },
+            { word: "key", category: "objects", emoji: "🔑" },
+            { word: "knife", category: "objects", emoji: "🔪" },
+            { word: "mirror", category: "objects", emoji: "🪞" },
+            { word: "money", category: "objects", emoji: "💰" },
+            { word: "newspaper", category: "objects", emoji: "📰" },
+            { word: "pillow", category: "objects", emoji: "🛏️" },
+            { word: "plate", category: "objects", emoji: "🍽️" },
+            { word: "radio", category: "objects", emoji: "📻" },
+            { word: "scissors", category: "objects", emoji: "✂️" },
+            { word: "shoe", category: "objects", emoji: "👟" },
+            { word: "soap", category: "objects", emoji: "🧼" },
+            { word: "spoon", category: "objects", emoji: "🥄" },
+            { word: "television", category: "objects", emoji: "📺" },
+            { word: "towel", category: "objects", emoji: "🧻" },
+            { word: "umbrella", category: "objects", emoji: "☂️" },
+            { word: "watch", category: "objects", emoji: "⌚" },
+            { word: "window", category: "objects", emoji: "🪟" },
+            { word: "backpack", category: "objects", emoji: "🎒" },
+            { word: "basket", category: "objects", emoji: "🧺" },
+            { word: "bottle", category: "objects", emoji: "🍶" },
+            { word: "broom", category: "objects", emoji: "🧹" },
+            { word: "bucket", category: "objects", emoji: "🪣" },
+            { word: "calculator", category: "objects", emoji: "🧮" },
+            { word: "calendar", category: "objects", emoji: "📅" },
+            { word: "candle", category: "objects", emoji: "🕯️" },
+            { word: "envelope", category: "objects", emoji: "✉️" },
+            { word: "eraser", category: "objects", emoji: "🧽" },
+            { word: "flag", category: "objects", emoji: "🚩" },
+            { word: "flashlight", category: "objects", emoji: "🔦" },
+            { word: "globe", category: "objects", emoji: "🌎" },
+            { word: "hat", category: "objects", emoji: "🧢" },
+            { word: "ladder", category: "objects", emoji: "🪜" },
+            { word: "lock", category: "objects", emoji: "🔒" },
+            { word: "map", category: "objects", emoji: "🗺️" },
+            { word: "notebook", category: "objects", emoji: "📓" },
+            { word: "paint", category: "objects", emoji: "🎨" },
+            { word: "paper", category: "objects", emoji: "📄" },
+            { word: "ruler", category: "objects", emoji: "📏" },
+            { word: "shelf", category: "objects", emoji: "📚" },
+            { word: "stamp", category: "objects", emoji: "🏷️" },
+            { word: "stapler", category: "objects", emoji: "📎" },
+            { word: "thread", category: "objects", emoji: "🧵" },
+            { word: "toothbrush", category: "objects", emoji: "🪥" },
+            { word: "toys", category: "objects", emoji: "🧸" },
+            { word: "trash can", category: "objects", emoji: "🗑️" },
+            { word: "vase", category: "objects", emoji: "🏺" },
+            { word: "wallet", category: "objects", emoji: "👛" },
+            { word: "water bottle", category: "objects", emoji: "💧" },
+            { word: "wheel", category: "objects", emoji: "🛞" },
+            { word: "whistle", category: "objects", emoji: "🔊" },
+            { word: "zipper", category: "objects", emoji: "🤐" },
+
+            // 5. 动词动作 (80个)
+            { word: "run", category: "actions", emoji: "🏃" },
+            { word: "jump", category: "actions", emoji: "🤸" },
+            { word: "walk", category: "actions", emoji: "🚶" },
+            { word: "swim", category: "actions", emoji: "🏊" },
+            { word: "dance", category: "actions", emoji: "💃" },
+            { word: "sing", category: "actions", emoji: "🎤" },
+            { word: "eat", category: "actions", emoji: "🍽️" },
+            { word: "drink", category: "actions", emoji: "🥛" },
+            { word: "sleep", category: "actions", emoji: "😴" },
+            { word: "read", category: "actions", emoji: "📖" },
+            { word: "write", category: "actions", emoji: "✍️" },
+            { word: "draw", category: "actions", emoji: "🎨" },
+            { word: "play", category: "actions", emoji: "🎮" },
+            { word: "work", category: "actions", emoji: "💼" },
+            { word: "study", category: "actions", emoji: "📚" },
+            { word: "cook", category: "actions", emoji: "👨‍🍳" },
+            { word: "clean", category: "actions", emoji: "🧹" },
+            { word: "wash", category: "actions", emoji: "🛁" },
+            { word: "brush", category: "actions", emoji: "🪥" },
+            { word: "smile", category: "actions", emoji: "😊" },
+            { word: "laugh", category: "actions", emoji: "😄" },
+            { word: "cry", category: "actions", emoji: "😢" },
+            { word: "think", category: "actions", emoji: "🤔" },
+            { word: "listen", category: "actions", emoji: "👂" },
+            { word: "speak", category: "actions", emoji: "🗣️" },
+            { word: "watch", category: "actions", emoji: "👀" },
+            { word: "look", category: "actions", emoji: "👁️" },
+            { word: "stand", category: "actions", emoji: "🧍" },
+            { word: "sit", category: "actions", emoji: "🧘" },
+            { word: "climb", category: "actions", emoji: "🧗" },
+            { word: "fly", category: "actions", emoji: "✈️" },
+            { word: "drive", category: "actions", emoji: "🚗" },
+            { word: "ride", category: "actions", emoji: "🚴" },
+            { word: "push", category: "actions", emoji: "⏩" },
+            { word: "pull", category: "actions", emoji: "⏪" },
+            { word: "lift", category: "actions", emoji: "🏋️" },
+            { word: "carry", category: "actions", emoji: "🧳" },
+            { word: "throw", category: "actions", emoji: "🤾" },
+            { word: "catch", category: "actions", emoji: "🤲" },
+            { word: "kick", category: "actions", emoji: "🦵" },
+            { word: "bounce", category: "actions", emoji: "🔴" },
+            { word: "slide", category: "actions", emoji: "🛝" },
+            { word: "swing", category: "actions", emoji: "🪀" },
+            { word: "skip", category: "actions", emoji: "⏭️" },
+            { word: "hop", category: "actions", emoji: "🐰" },
+            { word: "lean", category: "actions", emoji: "↖️" },
+            { word: "bend", category: "actions", emoji: "↕️" },
+            { word: "stretch", category: "actions", emoji: "🧘" },
+            { word: "shake", category: "actions", emoji: "🤝" },
+            { word: "nod", category: "actions", emoji: "👍" },
+            { word: "wave", category: "actions", emoji: "👋" },
+            { word: "point", category: "actions", emoji: "👉" },
+            { word: "touch", category: "actions", emoji: "✋" },
+            { word: "feel", category: "actions", emoji: "🤲" },
+            { word: "hold", category: "actions", emoji: "🤝" },
+            { word: "drop", category: "actions", emoji: "⬇️" },
+            { word: "pick", category: "actions", emoji: "🌷" },
+            { word: "cut", category: "actions", emoji: "✂️" },
+            { word: "paste", category: "actions", emoji: "📋" },
+            { word: "build", category: "actions", emoji: "🏗️" },
+            { word: "fix", category: "actions", emoji: "🔧" },
+            { word: "break", category: "actions", emoji: "💔" },
+            { word: "open", category: "actions", emoji: "🚪" },
+            { word: "close", category: "actions", emoji: "🚪" },
+            { word: "turn", category: "actions", emoji: "🔄" },
+            { word: "spin", category: "actions", emoji: "🌀" },
+            { word: "roll", category: "actions", emoji: "📜" },
+            { word: "fold", category: "actions", emoji: "📄" },
+            { word: "unfold", category: "actions", emoji: "📄" },
+            { word: "mix", category: "actions", emoji: "🥣" },
+            { word: "stir", category: "actions", emoji: "🥄" },
+            { word: "pour", category: "actions", emoji: "🥛" },
+            { word: "measure", category: "actions", emoji: "📏" },
+            { word: "weigh", category: "actions", emoji: "⚖️" },
+            { word: "count", category: "actions", emoji: "🔢" },
+            { word: "add", category: "actions", emoji: "➕" },
+            { word: "subtract", category: "actions", emoji: "➖" },
+            { word: "multiply", category: "actions", emoji: "✖️" },
+            { word: "divide", category: "actions", emoji: "➗" },
+
+            // 6. 自然天气 (80个)
+            { word: "sun", category: "nature", emoji: "☀️" },
+            { word: "moon", category: "nature", emoji: "🌙" },
+            { word: "star", category: "nature", emoji: "⭐" },
+            { word: "cloud", category: "nature", emoji: "☁️" },
+            { word: "rain", category: "nature", emoji: "🌧️" },
+            { word: "snow", category: "nature", emoji: "❄️" },
+            { word: "wind", category: "nature", emoji: "💨" },
+            { word: "storm", category: "nature", emoji: "⛈️" },
+            { word: "lightning", category: "nature", emoji: "⚡" },
+            { word: "rainbow", category: "nature", emoji: "🌈" },
+            { word: "tree", category: "nature", emoji: "🌳" },
+            { word: "flower", category: "nature", emoji: "🌸" },
+            { word: "grass", category: "nature", emoji: "🌱" },
+            { word: "mountain", category: "nature", emoji: "⛰️" },
+            { word: "hill", category: "nature", emoji: "⛰️" },
+            { word: "valley", category: "nature", emoji: "🏞️" },
+            { word: "river", category: "nature", emoji: "🌊" },
+            { word: "lake", category: "nature", emoji: "🏞️" },
+            { word: "ocean", category: "nature", emoji: "🌊" },
+            { word: "sea", category: "nature", emoji: "🌊" },
+            { word: "beach", category: "nature", emoji: "🏖️" },
+            { word: "island", category: "nature", emoji: "🏝️" },
+            { word: "desert", category: "nature", emoji: "🏜️" },
+            { word: "forest", category: "nature", emoji: "🌲" },
+            { word: "jungle", category: "nature", emoji: "🌴" },
+            { word: "cave", category: "nature", emoji: "🕳️" },
+            { word: "rock", category: "nature", emoji: "🪨" },
+            { word: "stone", category: "nature", emoji: "🪨" },
+            { word: "sand", category: "nature", emoji: "🏖️" },
+            { word: "soil", category: "nature", emoji: "🟫" },
+            { word: "earth", category: "nature", emoji: "🌎" },
+            { word: "sky", category: "nature", emoji: "🌌" },
+            { word: "space", category: "nature", emoji: "🚀" },
+            { word: "planet", category: "nature", emoji: "🪐" },
+            { word: "comet", category: "nature", emoji: "☄️" },
+            { word: "meteor", category: "nature", emoji: "🌠" },
+            { word: "galaxy", category: "nature", emoji: "🌌" },
+            { word: "universe", category: "nature", emoji: "🌌" },
+            { word: "sunrise", category: "nature", emoji: "🌅" },
+            { word: "sunset", category: "nature", emoji: "🌇" },
+            { word: "dawn", category: "nature", emoji: "🌅" },
+            { word: "dusk", category: "nature", emoji: "🌆" },
+            { word: "fog", category: "nature", emoji: "🌫️" },
+            { word: "mist", category: "nature", emoji: "🌫️" },
+            { word: "dew", category: "nature", emoji: "💧" },
+            { word: "frost", category: "nature", emoji: "❄️" },
+            { word: "ice", category: "nature", emoji: "🧊" },
+            { word: "hail", category: "nature", emoji: "🌨️" },
+            { word: "sleet", category: "nature", emoji: "🌧️" },
+            { word: "breeze", category: "nature", emoji: "💨" },
+            { word: "gale", category: "nature", emoji: "💨" },
+            { word: "hurricane", category: "nature", emoji: "🌀" },
+            { word: "tornado", category: "nature", emoji: "🌪️" },
+            { word: "typhoon", category: "nature", emoji: "🌀" },
+            { word: "earthquake", category: "nature", emoji: "🌍" },
+            { word: "volcano", category: "nature", emoji: "🌋" },
+            { word: "eruption", category: "nature", emoji: "🌋" },
+            { word: "lava", category: "nature", emoji: "🌋" },
+            { word: "ash", category: "nature", emoji: "🔥" },
+            { word: "smoke", category: "nature", emoji: "💨" },
+            { word: "fire", category: "nature", emoji: "🔥" },
+            { word: "flame", category: "nature", emoji: "🔥" },
+            { word: "waterfall", category: "nature", emoji: "🌊" },
+            { word: "spring", category: "nature", emoji: "💧" },
+            { word: "stream", category: "nature", emoji: "🌊" },
+            { word: "pond", category: "nature", emoji: "🏞️" },
+            { word: "swamp", category: "nature", emoji: "🐊" },
+            { word: "marsh", category: "nature", emoji: "🌾" },
+            { word: "meadow", category: "nature", emoji: "🌾" },
+            { word: "field", category: "nature", emoji: "🌾" },
+            { word: "plain", category: "nature", emoji: "🏞️" },
+            { word: "canyon", category: "nature", emoji: "🏞️" },
+            { word: "cliff", category: "nature", emoji: "⛰️" },
+            { word: "glacier", category: "nature", emoji: "🏔️" },
+            { word: "avalanche", category: "nature", emoji: "🏔️" },
+            { word: "blizzard", category: "nature", emoji: "❄️" },
+            { word: "drought", category: "nature", emoji: "🏜️" },
+            { word: "flood", category: "nature", emoji: "🌊" },
+            { word: "tide", category: "nature", emoji: "🌊" },
+            { word: "wave", category: "nature", emoji: "🌊" },
+
+            // 7. 人物职业 (80个)
+            { word: "teacher", category: "people", emoji: "👨‍🏫" },
+            { word: "doctor", category: "people", emoji: "👨‍⚕️" },
+            { word: "nurse", category: "people", emoji: "👩‍⚕️" },
+            { word: "student", category: "people", emoji: "👨‍🎓" },
+            { word: "farmer", category: "people", emoji: "👨‍🌾" },
+            { word: "cook", category: "people", emoji: "👨‍🍳" },
+            { word: "pilot", category: "people", emoji: "👨‍✈️" },
+            { word: "driver", category: "people", emoji: "👨‍✈️" },
+            { word: "police", category: "people", emoji: "👮" },
+            { word: "firefighter", category: "people", emoji: "👨‍🚒" },
+            { word: "soldier", category: "people", emoji: "💂" },
+            { word: "artist", category: "people", emoji: "👨‍🎨" },
+            { word: "musician", category: "people", emoji: "👨‍🎤" },
+            { word: "singer", category: "people", emoji: "🎤" },
+            { word: "dancer", category: "people", emoji: "💃" },
+            { word: "actor", category: "people", emoji: "🎭" },
+            { word: "writer", category: "people", emoji: "✍️" },
+            { word: "poet", category: "people", emoji: "📝" },
+            { word: "scientist", category: "people", emoji: "👨‍🔬" },
+            { word: "engineer", category: "people", emoji: "👨‍💻" },
+            { word: "programmer", category: "people", emoji: "💻" },
+            { word: "builder", category: "people", emoji: "👷" },
+            { word: "carpenter", category: "people", emoji: "🪚" },
+            { word: "plumber", category: "people", emoji: "🔧" },
+            { word: "electrician", category: "people", emoji: "⚡" },
+            { word: "mechanic", category: "people", emoji: "🔧" },
+            { word: "barber", category: "people", emoji: "💈" },
+            { word: "tailor", category: "people", emoji: "🧵" },
+            { word: "designer", category: "people", emoji: "🎨" },
+            { word: "photographer", category: "people", emoji: "📷" },
+            { word: "reporter", category: "people", emoji: "📺" },
+            { word: "journalist", category: "people", emoji: "📰" },
+            { word: "lawyer", category: "people", emoji: "⚖️" },
+            { word: "judge", category: "people", emoji: "👨‍⚖️" },
+            { word: "king", category: "people", emoji: "🤴" },
+            { word: "queen", category: "people", emoji: "👸" },
+            { word: "prince", category: "people", emoji: "🤴" },
+            { word: "princess", category: "people", emoji: "👸" },
+            { word: "president", category: "people", emoji: "👨‍💼" },
+            { word: "mayor", category: "people", emoji: "🏛️" },
+            { word: "astronaut", category: "people", emoji: "👨‍🚀" },
+            { word: "diver", category: "people", emoji: "🤿" },
+            { word: "sailor", category: "people", emoji: "⛵" },
+            { word: "fisherman", category: "people", emoji: "🎣" },
+            { word: "hunter", category: "people", emoji: "🏹" },
+            { word: "gardener", category: "people", emoji: "🌷" },
+            { word: "vet", category: "people", emoji: "🐶" },
+            { word: "dentist", category: "people", emoji: "🦷" },
+            { word: "pharmacist", category: "people", emoji: "💊" },
+            { word: "coach", category: "people", emoji: "🏃" },
+            { word: "referee", category: "people", emoji: "⚽" },
+            { word: "umpire", category: "people", emoji: "⚾" },
+            { word: "captain", category: "people", emoji: "⛵" },
+            { word: "director", category: "people", emoji: "🎬" },
+            { word: "manager", category: "people", emoji: "💼" },
+            { word: "secretary", category: "people", emoji: "📝" },
+            { word: "receptionist", category: "people", emoji: "🏢" },
+            { word: "cashier", category: "people", emoji: "💰" },
+            { word: "waiter", category: "people", emoji: "🍽️" },
+            { word: "waitress", category: "people", emoji: "🍽️" },
+            { word: "chef", category: "people", emoji: "👨‍🍳" },
+            { word: "baker", category: "people", emoji: "🍞" },
+            { word: "butcher", category: "people", emoji: "🥩" },
+            { word: "grocer", category: "people", emoji: "🛒" },
+            { word: "librarian", category: "people", emoji: "📚" },
+            { word: "architect", category: "people", emoji: "🏛️" },
+            { word: "geologist", category: "people", emoji: "🪨" },
+            { word: "biologist", category: "people", emoji: "🔬" },
+            { word: "chemist", category: "people", emoji: "🧪" },
+            { word: "physicist", category: "people", emoji: "⚛️" },
+            { word: "mathematician", category: "people", emoji: "🧮" },
+            { word: "historian", category: "people", emoji: "📜" },
+            { word: "archaeologist", category: "people", emoji: "🏺" },
+            { word: "psychologist", category: "people", emoji: "🧠" },
+            { word: "philosopher", category: "people", emoji: "🤔" },
+            { word: "priest", category: "people", emoji: "⛪" },
+            { word: "monk", category: "people", emoji: "🙏" },
+            { word: "nun", category: "people", emoji: "⛪" },
+            { word: "missionary", category: "people", emoji: "✝️" },
+            { word: "explorer", category: "people", emoji: "🧭" },
+            { word: "detective", category: "people", emoji: "🕵️" },
+            { word: "spy", category: "people", emoji: "🕵️" },
+            { word: "magician", category: "people", emoji: "🎩" },
+            { word: "clown", category: "people", emoji: "🤡" },
+
+            // 8. 地点场所 (80个)
+            { word: "school", category: "places", emoji: "🏫" },
+            { word: "hospital", category: "places", emoji: "🏥" },
+            { word: "park", category: "places", emoji: "🏞️" },
+            { word: "zoo", category: "places", emoji: "🐯" },
+            { word: "library", category: "places", emoji: "📚" },
+            { word: "museum", category: "places", emoji: "🏛️" },
+            { word: "cinema", category: "places", emoji: "🎬" },
+            { word: "theater", category: "places", emoji: "🎭" },
+            { word: "restaurant", category: "places", emoji: "🍽️" },
+            { word: "cafe", category: "places", emoji: "☕" },
+            { word: "hotel", category: "places", emoji: "🏨" },
+            { word: "house", category: "places", emoji: "🏠" },
+            { word: "apartment", category: "places", emoji: "🏢" },
+            { word: "building", category: "places", emoji: "🏢" },
+            { word: "office", category: "places", emoji: "🏢" },
+            { word: "factory", category: "places", emoji: "🏭" },
+            { word: "farm", category: "places", emoji: "🚜" },
+            { word: "market", category: "places", emoji: "🛒" },
+            { word: "mall", category: "places", emoji: "🛍️" },
+            { word: "store", category: "places", emoji: "🏪" },
+            { word: "shop", category: "places", emoji: "🏪" },
+            { word: "bank", category: "places", emoji: "🏦" },
+            { word: "post office", category: "places", emoji: "🏣" },
+            { word: "police station", category: "places", emoji: "👮" },
+            { word: "fire station", category: "places", emoji: "🚒" },
+            { word: "airport", category: "places", emoji: "✈️" },
+            { word: "train station", category: "places", emoji: "🚉" },
+            { word: "bus station", category: "places", emoji: "🚏" },
+            { word: "port", category: "places", emoji: "⚓" },
+            { word: "harbor", category: "places", emoji: "⛵" },
+            { word: "beach", category: "places", emoji: "🏖️" },
+            { word: "pool", category: "places", emoji: "🏊" },
+            { word: "gym", category: "places", emoji: "🏋️" },
+            { word: "stadium", category: "places", emoji: "🏟️" },
+            { word: "playground", category: "places", emoji: "🛝" },
+            { word: "garden", category: "places", emoji: "🌷" },
+            { word: "forest", category: "places", emoji: "🌲" },
+            { word: "mountain", category: "places", emoji: "⛰️" },
+            { word: "cave", category: "places", emoji: "🕳️" },
+            { word: "island", category: "places", emoji: "🏝️" },
+            { word: "desert", category: "places", emoji: "🏜️" },
+            { word: "river", category: "places", emoji: "🌊" },
+            { word: "lake", category: "places", emoji: "🏞️" },
+            { word: "ocean", category: "places", emoji: "🌊" },
+            { word: "bridge", category: "places", emoji: "🌉" },
+            { word: "road", category: "places", emoji: "🛣️" },
+            { word: "street", category: "places", emoji: "🛣️" },
+            { word: "highway", category: "places", emoji: "🛣️" },
+            { word: "path", category: "places", emoji: "🛤️" },
+            { word: "tunnel", category: "places", emoji: "🚇" },
+            { word: "castle", category: "places", emoji: "🏰" },
+            { word: "palace", category: "places", emoji: "🏯" },
+            { word: "temple", category: "places", emoji: "🛕" },
+            { word: "church", category: "places", emoji: "⛪" },
+            { word: "mosque", category: "places", emoji: "🕌" },
+            { word: "synagogue", category: "places", emoji: "🕍" },
+            { word: "shrine", category: "places", emoji: "⛩️" },
+            { word: "cemetery", category: "places", emoji: "⚰️" },
+            { word: "graveyard", category: "places", emoji: "⚰️" },
+            { word: "parking lot", category: "places", emoji: "🅿️" },
+            { word: "gas station", category: "places", emoji: "⛽" },
+            { word: "car wash", category: "places", emoji: "🚗" },
+            { word: "barber shop", category: "places", emoji: "💈" },
+            { word: "beauty salon", category: "places", emoji: "💇" },
+            { word: "spa", category: "places", emoji: "💆" },
+            { word: "pharmacy", category: "places", emoji: "💊" },
+            { word: "clinic", category: "places", emoji: "🏥" },
+            { word: "nursery", category: "places", emoji: "👶" },
+            { word: "kindergarten", category: "places", emoji: "🏫" },
+            { word: "university", category: "places", emoji: "🎓" },
+            { word: "college", category: "places", emoji: "🎓" },
+            { word: "laboratory", category: "places", emoji: "🧪" },
+            { word: "observatory", category: "places", emoji: "🔭" },
+            { word: "planetarium", category: "places", emoji: "🪐" },
+            { word: "aquarium", category: "places", emoji: "🐠" },
+            { word: "botanical garden", category: "places", emoji: "🌷" },
+            { word: "national park", category: "places", emoji: "🏞️" },
+            { word: "campground", category: "places", emoji: "🏕️" },
+            { word: "resort", category: "places", emoji: "🏖️" },
+            { word: "ski resort", category: "places", emoji: "⛷️" },
+            { word: "amusement park", category: "places", emoji: "🎢" },
+            { word: "circus", category: "places", emoji: "🎪" },
+            { word: "casino", category: "places", emoji: "🎰" },
+            { word: "nightclub", category: "places", emoji: "🎉" },
+            { word: "bar", category: "places", emoji: "🍻" },
+            { word: "pub", category: "places", emoji: "🍺" },
+
+            // 9. 服装服饰 (80个)
+            { word: "shirt", category: "clothes", emoji: "👕" },
+            { word: "pants", category: "clothes", emoji: "👖" },
+            { word: "dress", category: "clothes", emoji: "👗" },
+            { word: "skirt", category: "clothes", emoji: "👗" },
+            { word: "jacket", category: "clothes", emoji: "🧥" },
+            { word: "coat", category: "clothes", emoji: "🧥" },
+            { word: "sweater", category: "clothes", emoji: "🧶" },
+            { word: "hoodie", category: "clothes", emoji: "👕" },
+            { word: "t-shirt", category: "clothes", emoji: "👕" },
+            { word: "blouse", category: "clothes", emoji: "👚" },
+            { word: "jeans", category: "clothes", emoji: "👖" },
+            { word: "shorts", category: "clothes", emoji: "🩳" },
+            { word: "underwear", category: "clothes", emoji: "🩲" },
+            { word: "socks", category: "clothes", emoji: "🧦" },
+            { word: "shoes", category: "clothes", emoji: "👟" },
+            { word: "boots", category: "clothes", emoji: "👢" },
+            { word: "sandals", category: "clothes", emoji: "👡" },
+            { word: "slippers", category: "clothes", emoji: "🩴" },
+            { word: "hat", category: "clothes", emoji: "🧢" },
+            { word: "cap", category: "clothes", emoji: "🧢" },
+            { word: "beanie", category: "clothes", emoji: "🧢" },
+            { word: "helmet", category: "clothes", emoji: "⛑️" },
+            { word: "gloves", category: "clothes", emoji: "🧤" },
+            { word: "scarf", category: "clothes", emoji: "🧣" },
+            { word: "tie", category: "clothes", emoji: "👔" },
+            { word: "belt", category: "clothes", emoji: "⛓️" },
+            { word: "watch", category: "clothes", emoji: "⌚" },
+            { word: "glasses", category: "clothes", emoji: "👓" },
+            { word: "sunglasses", category: "clothes", emoji: "🕶️" },
+            { word: "umbrella", category: "clothes", emoji: "☂️" },
+            { word: "bag", category: "clothes", emoji: "👜" },
+            { word: "backpack", category: "clothes", emoji: "🎒" },
+            { word: "purse", category: "clothes", emoji: "👛" },
+            { word: "wallet", category: "clothes", emoji: "👛" },
+            { word: "jewelry", category: "clothes", emoji: "💎" },
+            { word: "necklace", category: "clothes", emoji: "📿" },
+            { word: "bracelet", category: "clothes", emoji: "📿" },
+            { word: "ring", category: "clothes", emoji: "💍" },
+            { word: "earrings", category: "clothes", emoji: "📿" },
+            { word: "pin", category: "clothes", emoji: "📌" },
+            { word: "button", category: "clothes", emoji: "🔘" },
+            { word: "zipper", category: "clothes", emoji: "🤐" },
+            { word: "pocket", category: "clothes", emoji: "👖" },
+            { word: "collar", category: "clothes", emoji: "👕" },
+            { word: "sleeve", category: "clothes", emoji: "👕" },
+            { word: "hem", category: "clothes", emoji: "👗" },
+            { word: "lace", category: "clothes", emoji: "🎀" },
+            { word: "velcro", category: "clothes", emoji: "👟" },
+            { word: "snap", category: "clothes", emoji: "🔘" },
+            { word: "buckle", category: "clothes", emoji: "⛓️" },
+            { word: "patch", category: "clothes", emoji: "🧵" },
+            { word: "thread", category: "clothes", emoji: "🧵" },
+            { word: "needle", category: "clothes", emoji: "🪡" },
+            { word: "yarn", category: "clothes", emoji: "🧶" },
+            { word: "fabric", category: "clothes", emoji: "🧵" },
+            { word: "cloth", category: "clothes", emoji: "🧵" },
+            { word: "leather", category: "clothes", emoji: "👞" },
+            { word: "fur", category: "clothes", emoji: "🐻" },
+            { word: "wool", category: "clothes", emoji: "🐑" },
+            { word: "cotton", category: "clothes", emoji: "🧵" },
+            { word: "silk", category: "clothes", emoji: "👘" },
+            { word: "denim", category: "clothes", emoji: "👖" },
+            { word: "linen", category: "clothes", emoji: "🧵" },
+            { word: "polyester", category: "clothes", emoji: "👕" },
+            { word: "nylon", category: "clothes", emoji: "🧦" },
+            { word: "spandex", category: "clothes", emoji: "🩳" },
+            { word: "velvet", category: "clothes", emoji: "👑" },
+            { word: "satin", category: "clothes", emoji: "👗" },
+            { word: "tweed", category: "clothes", emoji: "🧥" },
+            { word: "plaid", category: "clothes", emoji: "👔" },
+            { word: "striped", category: "clothes", emoji: "👕" },
+            { word: "polka dot", category: "clothes", emoji: "👗" },
+            { word: "checked", category: "clothes", emoji: "👔" },
+            { word: "plain", category: "clothes", emoji: "👕" },
+            { word: "pattern", category: "clothes", emoji: "👗" },
+            { word: "design", category: "clothes", emoji: "🎨" },
+            { word: "style", category: "clothes", emoji: "💃" },
+            { word: "fashion", category: "clothes", emoji: "👠" },
+            { word: "outfit", category: "clothes", emoji: "👚" },
+            { word: "costume", category: "clothes", emoji: "🎭" },
+            { word: "uniform", category: "clothes", emoji: "👮" },
+            { word: "pajamas", category: "clothes", emoji: "🛏️" },
+            { word: "robe", category: "clothes", emoji: "🛁" },
+            { word: "swimsuit", category: "clothes", emoji: "🩱" },
+            { word: "bikini", category: "clothes", emoji: "👙" },
+
+            // 10. 形容词 (80个)
+            { word: "big", category: "adjectives", emoji: "🐘" },
+            { word: "small", category: "adjectives", emoji: "🐜" },
+            { word: "tall", category: "adjectives", emoji: "🦒" },
+            { word: "short", category: "adjectives", emoji: "🐢" },
+            { word: "long", category: "adjectives", emoji: "🐍" },
+            { word: "wide", category: "adjectives", emoji: "🌊" },
+            { word: "narrow", category: "adjectives", emoji: "🛣️" },
+            { word: "thick", category: "adjectives", emoji: "📚" },
+            { word: "thin", category: "adjectives", emoji: "📄" },
+            { word: "heavy", category: "adjectives", emoji: "🏋️" },
+            { word: "light", category: "adjectives", emoji: "💡" },
+            { word: "fast", category: "adjectives", emoji: "⚡" },
+            { word: "slow", category: "adjectives", emoji: "🐌" },
+            { word: "hot", category: "adjectives", emoji: "🔥" },
+            { word: "cold", category: "adjectives", emoji: "🧊" },
+            { word: "warm", category: "adjectives", emoji: "☀️" },
+            { word: "cool", category: "adjectives", emoji: "❄️" },
+            { word: "new", category: "adjectives", emoji: "🎁" },
+            { word: "old", category: "adjectives", emoji: "🏛️" },
+            { word: "young", category: "adjectives", emoji: "👶" },
+            { word: "clean", category: "adjectives", emoji: "✨" },
+            { word: "dirty", category: "adjectives", emoji: "🗑️" },
+            { word: "wet", category: "adjectives", emoji: "💧" },
+            { word: "dry", category: "adjectives", emoji: "🏜️" },
+            { word: "full", category: "adjectives", emoji: "📦" },
+            { word: "empty", category: "adjectives", emoji: "📦" },
+            { word: "strong", category: "adjectives", emoji: "💪" },
+            { word: "weak", category: "adjectives", emoji: "🍃" },
+            { word: "hard", category: "adjectives", emoji: "🪨" },
+            { word: "soft", category: "adjectives", emoji: "🛏️" },
+            { word: "rough", category: "adjectives", emoji: "🌵" },
+            { word: "smooth", category: "adjectives", emoji: "🥚" },
+            { word: "sharp", category: "adjectives", emoji: "🔪" },
+            { word: "dull", category: "adjectives", emoji: "📏" },
+            { word: "bright", category: "adjectives", emoji: "💡" },
+            { word: "dark", category: "adjectives", emoji: "🌙" },
+            { word: "light", category: "adjectives", emoji: "💡" },
+            { word: "loud", category: "adjectives", emoji: "📢" }
+        ]
+
+        // 实际800词库应该包含10个类别，每个类别80个单词
+        // 由于篇幅限制，上面只展示了部分示例
+        // 您需要准备完整的800个单词，格式如下：
+        // { word: "单词", category: "类别", emoji: "对应表情符号" }
+
+        // ==================== 游戏核心逻辑 ====================
+        let currentGameWords = [];
+        let currentIndex = -1;
+        let currentWordObj = null;
+        let correctCount = 0;
+        let wrongAnswers = [];
+        // 加载保存的错题本
+        function loadWrongAnswers() {
+            const savedWrongAnswers = localStorage.getItem('readingStarWrongAnswers');
+            if (savedWrongAnswers) {
+                wrongAnswers = JSON.parse(savedWrongAnswers);
+            }
+        }
+
+        // 保存错题本到本地存储
+        function saveWrongAnswers() {
+            localStorage.setItem('readingStarWrongAnswers', JSON.stringify(wrongAnswers));
+        }
+
+        // 从错题本中移除单词（当熟练度达标时）
+        function removeWordFromWrongList(wordToRemove) {
+            const index = wrongAnswers.findIndex(item => item.word === wordToRemove);
+            if (index !== -1) {
+                wrongAnswers.splice(index, 1);
+                saveWrongAnswers();
+            }
+        }
+
+        // 初始化时加载错题本
+        loadWrongAnswers();
+        updateWrongCount();
+        
+        let recognition;
+        let isRecording = false;
+
+        // 初始化语音识别
+        window.onload = function() {
+            initializeSpeechRecognition();
+        };
+
+        function initializeSpeechRecognition() {
+            if ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.lang = 'en-US';
+                recognition.continuous = false;
+                recognition.interimResults = false;
+
+                recognition.onresult = function(event) {
+                    const transcript = event.results[0][0].transcript.toLowerCase().trim();
+                    document.getElementById('answer').textContent = `你说的是: "${transcript}"`;
+                    checkAnswer(transcript);
+                    stopRecording();
+                };
+
+                recognition.onerror = function(event) {
+                    console.error('Speech recognition error', event.error);
+                    stopRecording();
+                    alert('听不清楚，请再试一次吧！');
+                };
+
+                document.getElementById('record-btn').addEventListener('click', toggleRecording);
+                document.getElementById('next-btn').addEventListener('click', nextWord);
+            } else {
+                alert('很抱歉，您的浏览器不支持语音识别功能。请使用Chrome或Safari的最新版本。');
+            }
+        }
+        // 更新错题本数量显示
+        function updateWrongCount() {
+            document.getElementById('wrong-count').textContent = wrongAnswers.length;
+        }
+
+        // 加载游戏
+        function loadGame(category) {
+            document.getElementById('loading').style.display = 'block';
+            document.querySelectorAll('.category-btn').forEach(btn => btn.disabled = true);
+
+            setTimeout(() => {
+                // 检查是否是错题本复习模式
+                if (category === 'wrong') {
+                    currentGameWords = [...wrongAnswers]; // 直接使用错题本中的词
+                    if (currentGameWords.length === 0) {
+                        alert('太棒了！错题本现在是空的，没有需要复习的单词！');
+                        document.getElementById('loading').style.display = 'none';
+                        document.querySelectorAll('.category-btn').forEach(btn => btn.disabled = false);
+                        return;
+                    }
+                }
+                else if (category === 'random') {
+                    // 原有随机逻辑不变
+                    currentGameWords = [...fullWordDatabase].sort(() => 0.5 - Math.random()).slice(0, 10);
+                } else {
+                    // 原有分类逻辑不变
+                    currentGameWords = fullWordDatabase
+                        .filter(word => word.category === category)
+                        .sort(() => 0.5 - Math.random())
+                        .slice(0, 10);
+                }
+
+                document.getElementById('category-display').textContent = `当前类别: ${getCategoryName(category)}`;
+                document.getElementById('setup-screen').style.display = 'none';
+                document.getElementById('game-screen').style.display = 'block';
+                document.getElementById('total').textContent = currentGameWords.length;
+
+                correctCount = 0;
+                wrongAnswers = [];
+                document.getElementById('correct-count').textContent = '0';
+                document.getElementById('review-section').style.display = 'none';
+
+                nextWord();
+
+                document.getElementById('loading').style.display = 'none';
+                document.querySelectorAll('.category-btn').forEach(btn => btn.disabled = false);
+            }, 500);
+        }
+
+        function getCategoryName(category) {
+            const names = {
+                'animals': '动物',
+                'food': '食物',
+                'vehicles': '交通工具',
+                'objects': '日常物品',
+                'actions': '动词动作',
+                'nature': '自然天气',
+                'people': '人物职业',
+                'places': '地点场所',
+                'clothes': '服装服饰',
+                'adjectives': '形容词',
+                'random': '随机混合'
+            };
+            return names[category] || category;
+        }
+
+        function toggleRecording() {
+            if (isRecording) {
+                stopRecording();
+            } else {
+                startRecording();
+            }
+        }
+
+        function startRecording() {
+            recognition.start();
+            isRecording = true;
+            document.getElementById('record-btn').textContent = "🛑 正在听...";
+            document.getElementById('record-btn').style.backgroundColor = "#ff6b6b";
+            document.getElementById('answer').textContent = "";
+            document.getElementById('feedback').textContent = "";
+        }
+
+        function stopRecording() {
+            isRecording = false;
+            document.getElementById('record-btn').textContent = "🎤 开始说话";
+            document.getElementById('record-btn').style.backgroundColor = "#4CAF50";
+        }
+
+        function nextWord() {
+            currentIndex++;
+            document.getElementById('next-btn').disabled = true;
+            document.getElementById('record-btn').disabled = false;
+
+            if (currentIndex >= currentGameWords.length) {
+                showReviewSection();
+                return;
+            }
+
+            currentWordObj = currentGameWords[currentIndex];
+            document.getElementById('image-container').textContent = currentWordObj.emoji;
+            document.getElementById('counter').textContent = currentIndex + 1;
+            document.getElementById('answer').textContent = "";
+            document.getElementById('feedback').textContent = "";
+        }
+
+        function checkAnswer(userAnswer) {
+            const correctAnswer = currentWordObj.word.toLowerCase();
+            const feedbackEl = document.getElementById('feedback');
+            const nextBtn = document.getElementById('next-btn');
+
+            // 智能模糊匹配：移除冠词、单复数、时态等后缀，并进行相似度判断
+            const normalizedUserAnswer = userAnswer.replace(/\s*(a|an|the|s|ing|ed)\s*$/g, '').trim();
+            const normalizedCorrectAnswer = correctAnswer.replace(/\s*(a|an|the|s|ing|ed)\s*$/g, '').trim();
+
+            // 计算莱文斯坦距离（相似度）
+            function getEditDistance(a, b) {
+                if (a.length === 0) return b.length;
+                if (b.length === 0) return a.length;
+
+                const matrix = [];
+                for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+                for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+
+                for (let i = 1; i <= b.length; i++) {
+                    for (let j = 1; j <= a.length; j++) {
+                        if (b.charAt(i - 1) === a.charAt(j - 1)) {
+                            matrix[i][j] = matrix[i - 1][j - 1];
+                        } else {
+                            matrix[i][j] = Math.min(
+                                matrix[i - 1][j - 1] + 1, // substitution
+                                matrix[i][j - 1] + 1,     // insertion
+                                matrix[i - 1][j] + 1      // deletion
+                            );
+                        }
+                    }
+                }
+                return matrix[b.length][a.length];
+            }
+
+            const distance = getEditDistance(normalizedUserAnswer, normalizedCorrectAnswer);
+            const maxLength = Math.max(normalizedUserAnswer.length, normalizedCorrectAnswer.length);
+            const similarity = 1 - distance / maxLength; // 计算相似度（0到1之间）
+
+            // 如果完全匹配或相似度超过70%，则判定为正确
+            if (userAnswer === correctAnswer || similarity > 0.7) {
+                feedbackEl.textContent = "✅ 正确！";
+                feedbackEl.className = "correct";
+                correctCount++;
+                document.getElementById('correct-count').textContent = correctCount;
+
+                // 如果是错题本中的词，增加熟练度
+                if (currentWordObj.mastery !== undefined) {
+                    currentWordObj.mastery += 1;
+                    // 如果熟练度达到5，将其从错题本中移除
+                    if (currentWordObj.mastery >= 5) {
+                        removeWordFromWrongList(currentWordObj.word);
+                    }
+                    saveWrongAnswers(); // 保存更新后的熟练度
+                }
+
+                speakCurrentWord();
+                setTimeout(nextWord, 1500);
+            } else {
+                feedbackEl.innerHTML = `❌ 不对哦！正确是: <strong>${correctAnswer}</strong>`;
+                feedbackEl.className = "incorrect";
+                
+                // 将错词加入错题本（如果尚未加入）
+                const isAlreadyInWrongList = wrongAnswers.some(item => item.word === currentWordObj.word);
+                if (!isAlreadyInWrongList) {
+                    // 为错词添加熟练度属性
+                    currentWordObj.mastery = 0;
+                    wrongAnswers.push(currentWordObj);
+                    saveWrongAnswers(); // 保存到本地存储
+                }
+                
+                speakCurrentWord();
+                nextBtn.disabled = false;
+            }
+        }
+
+        function speakCurrentWord() {
+            if ('speechSynthesis' in window && currentWordObj) {
+                const utterance = new SpeechSynthesisUtterance(currentWordObj.word);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.8;
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        function showReviewSection() {
+            const reviewSection = document.getElementById('review-section');
+            const wrongList = document.getElementById('wrong-list');
+            reviewSection.style.display = 'block';
+
+            if (wrongAnswers.length === 0) {
+                wrongList.innerHTML = "<li>太厉害了！没有错题！</li>";
+            } else {
+                wrongList.innerHTML = wrongAnswers.map(item => 
+                    `<li>${item.emoji} <strong>${item.word}</strong> (${getCategoryName(item.category)})</li>`
+                ).join('');
+            }
+        }
+
+        function resetGame() {
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('setup-screen').style.display = 'block';
+            currentIndex = -1;
+            updateWrongCount();
+        }
+    </script>
+</body>
+</html>
